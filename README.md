@@ -1,20 +1,20 @@
 # VisorEffectManager
 
-BepInEx client plugin for SPT (Single Player Tarkov) that lets you manage the visual effects of face shield visors.
+BepInEx 6 (IL2CPP) client plugin for SPT (Single Player Tarkov) that lets you manage the visual effects of face shield visors.
 
 ## Description
 
-This plugin lets you individually remove the visual effects of visors in Escape from Tarkov: glass damage, scratches, blur and distortion. Each effect can be toggled in the BepInEx configuration or with a keyboard shortcut.
+This plugin lets you individually remove the visual effects of visors in Escape from Tarkov: glass damage, scratches, blur, and distortion. Each effect can be toggled in the BepInEx configuration or with a keyboard shortcut.
 
 ## Requirements
 
-- SPT 4.1.x
-- BepInEx (included with SPT)
+- SPT 5.0.x (EFT `1.3.5.1` — Unity 6 / IL2CPP)
+- BepInEx 6 / BepInXDX (included with SPT 5.0)
 
 ## Installation
 
-1. Build the project or download the compiled version
-2. Copy `VisorEffectManager.dll` to `BepInEx/plugins/` in your SPT folder
+1. Build the project or download the latest release (`v2.0.0`)
+2. Copy `VisorEffectManager.dll` to `BepInEx/plugins/VisorEffectManager/` in your SPT folder
 3. Start SPT
 
 ## Features
@@ -27,14 +27,14 @@ Changes are applied immediately, including when the visor is swapped or toggled.
 
 ### Controllable Effects
 
-| Effect       | Shader property   | Default hotkey      |
-|--------------|-------------------|---------------------|
-| Glass damage | `_GlassDamageTex` | `Right Ctrl + 1`    |
-| Scratches    | `_ScratchesTex`   | `Right Ctrl + 2`    |
-| Blur         | `_BlurMask`       | `Right Ctrl + 3`    |
-| Distortion   | `_DistortMask`    | `Right Ctrl + 4`    |
+| Effect       | Shader property   | Default hotkey   |
+|--------------|-------------------|------------------|
+| Glass damage | `_GlassDamageTex` | `Right Ctrl + 1` |
+| Scratches    | `_ScratchesTex`   | `Right Ctrl + 2` |
+| Blur         | `_BlurMask`       | `Right Ctrl + 3` |
+| Distortion   | `_DistortMask`    | `Right Ctrl + 4` |
 
-All effects are removed by default. Settings and hotkeys can be changed with the BepInEx Configuration Manager (F12) or in `BepInEx/config/com.jero.visoreffectmanager.cfg`.
+All effects are removed by default. Settings and hotkeys can be changed with the Configuration Manager (`F1` by default in SPT 5.0) or in `BepInEx/config/com.jero.visoreffectmanager.cfg`.
 
 ## Development
 
@@ -42,27 +42,28 @@ All effects are removed by default. Settings and hotkeys can be changed with the
 
 ```text
 VisorEffectManager/
-├── VisorEffectManager.cs  # Main plugin class (configuration and hotkeys)
+├── VisorEffectManager.cs  # BasePlugin entry point, config, and VisorHotkeyBehaviour (MonoBehaviour)
 ├── Patches/
-│   └── FaceShieldPatch.cs # Applies the settings before VisorEffect renders (OnRenderImageImpl)
+│   └── FaceShieldPatch.cs # ModulePatch hooks on VisorEffect.SetMask and VisorEffect.OnRenderImageImpl
+├── nuget.config           # SP-Tushonka NuGet feed configuration
 └── VisorEffectManager.csproj
 ```
 
 ### Build
 
-The project references assemblies from an SPT installation. By default, `TarkovDir` points to `C:\games\SPT-4.1\`. Change it in the `.csproj` or override it on the command line:
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Dependencies (`BepInEx.Unity.IL2CPP`, `EscapeFromTushonka.GameLibs`, `SPTushonka.Modules`) are restored automatically from the SP-Tushonka NuGet feed configured in `nuget.config` — no local game installation is required.
 
 ```powershell
-dotnet build -c Release -p:TarkovDir=D:\path\to\SPT\
+dotnet build -c Release
 ```
 
 The output is `bin/Release/VisorEffectManager.dll`.
 
 ### Technologies
 
-- **BepInEx**: modding framework
-- **Harmony**: code patching library
-- **SPT Reflection**: SPT patching utilities (`ModulePatch`)
+- **BepInEx 6 (BepInXDX / IL2CPP)**: modding framework
+- **HarmonyX**: code patching library
+- **SPTushonka Reflection**: SPT patching utilities (`ModulePatch`) and IL2CPP analyzers
 
 ## License
 

@@ -1,15 +1,17 @@
 ﻿using System;
-using System.Reflection;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
+using BepInEx.Unity.IL2CPP.Configuration;
 using UnityEngine;
 using VisorEffectManager.Patches;
 
 namespace VisorEffectManager
 {
-    [BepInPlugin("com.jero.visoreffectmanager", "VisorEffectManager", "1.1.0")]
-    public class VisorEffectManager : BaseUnityPlugin
+    [BepInPlugin("com.jero.visoreffectmanager", "VisorEffectManager", "2.0.0")]
+    [BepInDependency("com.sptushonka.core")]
+    public class VisorEffectManager : BasePlugin
     {
         internal static ManualLogSource LogSource;
 
@@ -28,37 +30,18 @@ namespace VisorEffectManager
         internal static ConfigEntry<KeyboardShortcut> HotkeyBlur;
         internal static ConfigEntry<KeyboardShortcut> HotkeyDistortion;
 
-        private void Awake()
+        public override void Load()
         {
-            LogSource = Logger;
+            LogSource = Log;
             LogSource.LogInfo("VisorEffectManager: Initializing...");
 
             InitConfiguration();
             new FaceShieldMaskPatch().Enable();
             new FaceShieldPatch().Enable();
+            AddComponent<VisorHotkeyBehaviour>();
 
             LogSource.LogInfo("VisorEffectManager: Initialization complete");
             LogKeyboardShortcuts();
-        }
-
-        private void Update()
-        {
-            if (HotkeyGlassDamage.Value.IsDown())
-            {
-                ToggleSetting(RemoveGlassDamage, "Glass Damage");
-            }
-            else if (HotkeyScratches.Value.IsDown())
-            {
-                ToggleSetting(RemoveScratches, "Scratches");
-            }
-            else if (HotkeyBlur.Value.IsDown())
-            {
-                ToggleSetting(RemoveBlur, "Blur");
-            }
-            else if (HotkeyDistortion.Value.IsDown())
-            {
-                ToggleSetting(RemoveDistortion, "Distortion");
-            }
         }
 
         private void LogKeyboardShortcuts()
@@ -70,7 +53,7 @@ namespace VisorEffectManager
             LogSource.LogInfo($"  Distortion: {HotkeyDistortion.Value}");
         }
 
-        private void ToggleSetting(ConfigEntry<bool> setting, string settingName)
+        internal static void ToggleSetting(ConfigEntry<bool> setting, string settingName)
         {
             if (setting == null)
             {
@@ -143,6 +126,33 @@ namespace VisorEffectManager
                 "Keyboard shortcut to toggle Distortion removal.");
 
             LogSource.LogInfo("VisorEffectManager: Configuration initialized with default values (all enabled)");
+        }
+    }
+
+    internal class VisorHotkeyBehaviour : MonoBehaviour
+    {
+        public VisorHotkeyBehaviour(IntPtr pointer) : base(pointer)
+        {
+        }
+
+        private void Update()
+        {
+            if (VisorEffectManager.HotkeyGlassDamage.Value.IsDown())
+            {
+                VisorEffectManager.ToggleSetting(VisorEffectManager.RemoveGlassDamage, "Glass Damage");
+            }
+            else if (VisorEffectManager.HotkeyScratches.Value.IsDown())
+            {
+                VisorEffectManager.ToggleSetting(VisorEffectManager.RemoveScratches, "Scratches");
+            }
+            else if (VisorEffectManager.HotkeyBlur.Value.IsDown())
+            {
+                VisorEffectManager.ToggleSetting(VisorEffectManager.RemoveBlur, "Blur");
+            }
+            else if (VisorEffectManager.HotkeyDistortion.Value.IsDown())
+            {
+                VisorEffectManager.ToggleSetting(VisorEffectManager.RemoveDistortion, "Distortion");
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
+using System;
+using System.Collections.Generic;
 using System.Reflection;
-using System.Runtime.CompilerServices;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace VisorEffectManager.Patches
@@ -17,7 +18,7 @@ namespace VisorEffectManager.Patches
         }
 
         [PatchPostfix]
-        static void Postfix(VisorEffect __instance, VisorEffect.EMask mask)
+        private static void Postfix(VisorEffect __instance, VisorEffect.EMask mask)
         {
             VisorTextures.SetMask(__instance, mask);
         }
@@ -35,7 +36,7 @@ namespace VisorEffectManager.Patches
         }
 
         [PatchPrefix]
-        static void Prefix(VisorEffect __instance)
+        private static void Prefix(VisorEffect __instance)
         {
             // Same threshold the game uses to skip the effect entirely
             if (__instance.Intensity < 0.01f)
@@ -49,16 +50,24 @@ namespace VisorEffectManager.Patches
 
     internal static class VisorTextures
     {
-        private static readonly object Marker = new object();
-        private static readonly ConditionalWeakTable<VisorEffect, object> NarrowMask = new ConditionalWeakTable<VisorEffect, object>();
+        // Key by native IL2CPP pointer because managed wrappers can be recreated across calls
+        private static readonly HashSet<IntPtr> NarrowMask = new HashSet<IntPtr>();
         private static bool _errorLogged;
 
         internal static void SetMask(VisorEffect visor, VisorEffect.EMask mask)
         {
-            NarrowMask.Remove(visor);
+            if (visor == null)
+            {
+                return;
+            }
+
             if (mask == VisorEffect.EMask.Narrow)
             {
-                NarrowMask.Add(visor, Marker);
+                NarrowMask.Add(visor.Pointer);
+            }
+            else
+            {
+                NarrowMask.Remove(visor.Pointer);
             }
         }
 
@@ -80,7 +89,7 @@ namespace VisorEffectManager.Patches
                     return;
                 }
 
-                bool narrow = NarrowMask.TryGetValue(visor, out _);
+                bool narrow = NarrowMask.Contains(visor.Pointer);
 
                 // Removed effects get null; otherwise restore the game's default texture (see VisorEffect.SetDefault)
                 material.SetTexture("_GlassDamageTex", VisorEffectManager.RemoveGlassDamage.Value || narrow ? null : visor.GetOrCreateGlassRenderTexture());
@@ -88,7 +97,7 @@ namespace VisorEffectManager.Patches
                 material.SetTexture("_BlurMask", VisorEffectManager.RemoveBlur.Value || narrow ? null : visor.BlurMask);
                 material.SetTexture("_DistortMask", VisorEffectManager.RemoveDistortion.Value || narrow ? null : visor.DistortMask);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 // Runs every frame, so only log the first failure
                 if (!_errorLogged)
