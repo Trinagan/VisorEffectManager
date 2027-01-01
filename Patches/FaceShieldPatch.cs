@@ -92,26 +92,18 @@ namespace VisorEffectManager.Patches
                 }
 
                 var profile = visor._profile;
-
-                if (VisorEffectManager.RemoveGlassDamage.Value)
+                if (profile == null)
                 {
-                    material.SetTexture("_GlassDamageTex", null);
+                    return;
                 }
 
-                if (VisorEffectManager.RemoveScratches.Value)
-                {
-                    material.SetTexture("_ScratchesTex", null);
-                }
+                bool narrow = NarrowMask.Contains(visor.Pointer);
 
-                if (VisorEffectManager.RemoveBlur.Value)
-                {
-                    material.SetTexture("_BlurMask", null);
-                }
-
-                if (VisorEffectManager.RemoveDistortion.Value)
-                {
-                    material.SetTexture("_DistortMask", null);
-                }                
+                // Removed effects get null; otherwise restore the game's default texture (see VisorEffect.SetDefault)
+                material.SetTexture("_GlassDamageTex", VisorEffectManager.RemoveGlassDamage.Value || narrow ? null : visor._glassDamageRenderTexture);
+                material.SetTexture("_ScratchesTex", VisorEffectManager.RemoveScratches.Value || narrow ? null : profile.Scratches);
+                material.SetTexture("_BlurMask", VisorEffectManager.RemoveBlur.Value || narrow ? null : profile.BlurMask);
+                material.SetTexture("_DistortMask", VisorEffectManager.RemoveDistortion.Value || narrow ? null : profile.DistortMask);
             }
             catch (Exception ex)
             {
